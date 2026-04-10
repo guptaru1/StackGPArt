@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # coding: utf-8
-
+from IPython.core.debugger import set_trace
 import random
 import matplotlib.pyplot as plt 
 import numpy as np
@@ -35,6 +35,12 @@ warnings.filterwarnings('ignore', '.*is constant.*' )
 warnings.filterwarnings('ignore', '.*nearly constant.*' )
 warnings.filterwarnings('ignore', '.*Polyfit may be.*' )
 warnings.filterwarnings('ignore', '.*Number of.*')
+
+
+
+## Get the arrays for the models
+model_distributions = []
+
 def protectDiv(a,b):
     
     if (type(b)==int or type(b)==float or type(b)==np.float64) and b==0:
@@ -121,6 +127,62 @@ def ranReal(a=20,b=-10):
     return random.random()*a-b
 
 
+##### MODEL DISTRIBUTION CODE ##### 
+
+import sympy as sym
+
+def get_model_distribution(models):
+    # We will store the distributions in a dictionary where the key is the feature
+    # and the value is a list of terms across all models from pareto front
+
+    feature_distributions = {}
+    all_models_expanded = []
+
+    for mod in models:
+        expr = printGPModel(mod) # Replace with your actual model string fetcher
+        if isinstance(expr, sym.Expr):
+            expanded_expr = sym.expand(expr)
+        else:
+            expanded_expr = expr
+
+        terms = expanded_expr.args if hasattr(expanded_expr, 'args') and expanded_expr.func == sym.Add else (expanded_expr,)
+        print("WE ARE PRINTING OUT THE TERMS FOR ONE MODEL")
+        print(terms)
+        all_models_expanded.append(terms)
+      
+
+        for term in terms:
+            print("EACH INDIVIDUAL term FOR ONE MODEL", term)
+            if hasattr(term, 'free_symbols'):
+                print("HAS FROZEN SYMBOLS")
+                sig = frozenset(term.free_symbols)
+                print("sig", sig)
+                if sig not in feature_distributions:
+                    #THIS REPRESENTS THE MODEL REPRESENTATION
+                    feature_distributions[sig] = []
+
+    for terms in all_models_expanded:
+        current_model_contributions = {sig: 0 for sig in feature_distributions.keys()}
+        for term in terms:
+            if hasattr(term, 'free_symbols'):
+                sig = frozenset(term.free_symbols)
+                current_model_contributions[sig] += term
+            else:
+                sig = frozenset()
+                current_model_contributions[sig] += term
+                
+        # Append this model's contributions to the global buckets
+        for sig in feature_distributions.keys():
+            feature_distributions[sig].append(current_model_contributions[sig])
+
+    return feature_distributions
+
+    
+
+
+            
+
+    
 ############################
 #Data Subsampling Methods
 ############################
@@ -738,6 +800,7 @@ def evolve(inputData, responseData, generations=100, ops=defaultOps(), const=def
         fig, ax = plt.subplots(figsize=(20,10))
         ckTime=time.perf_counter()
     for i in range(generations):
+
         if capTime and time.perf_counter()-startTime>timeLimit:
             break
         if len(alternateObjectives)>0 and (i+1)%alternateObjFrequency==0:
@@ -749,12 +812,15 @@ def evolve(inputData, responseData, generations=100, ops=defaultOps(), const=def
                 metrics=modelEvaluationMetrics
         if dataSubsample:
             inData,resData=samplingMethod(fullInput,fullResponse,generations=generations,generation=i)
+
+
         for mods in models:
             setModelQuality(mods,inData,resData,modelEvaluationMetrics=metrics)
         models=removeIndeterminateModels(models)
         if allowEarlyTermination and min([mods[2][0] for mods in models])<=earlyTerminationThreshold:
             print("Early termination at generation ", i)
             break
+
         if tracking or liveTracking or returnTracking:
             bestFits.append(min([mods[2][0] for mods in paretoTournament(models)]))
         if liveTracking and time.perf_counter()-ckTime>liveTrackingInterval:
@@ -771,6 +837,16 @@ def evolve(inputData, responseData, generations=100, ops=defaultOps(), const=def
 
         #paretoModels=paretoTournament(models)
         paretoModels=selectModels(models,elitismRate/100*popSize if elitismRate/100*popSize<len(models) else len(models))
+
+        #DONE PARETOFRONT MODEL AND GET THE PROBABILITY DISTRIBUTION FROM ONLY THE PARENTO FRONT MODELS
+   
+        
+        #Get the probability distribution from only the pareto front models for each feature set value for each generation
+        #if (generations > 90):
+           # model_distributions.append(get_model_distribution(paretoModels))
+       
+        
+
         if extinction and i%extinctionRate==0 and i>0:
             models=initializeGPModels(variableCount,ops,const,popSize)
             for mods in models:
@@ -827,6 +903,7 @@ def evolve(inputData, responseData, generations=100, ops=defaultOps(), const=def
         plt.show()
     
     return models
+    #model_distributions
     
 
 def replaceFunc(stack,f1,f2):
@@ -1145,6 +1222,8 @@ def plotModelAccuracyDistribution(models):
     plt.ylabel("Frequency")
     plt.legend()
     plt.show()
+
+
 #Plot model residuals relative to response
 def plotModelResiduals(model,input,response):
     plt.scatter(response,evaluateGPModel(model,input)-response)
@@ -1157,6 +1236,9 @@ def plotModelResidualDistribution(model,input,response):
     plt.xlabel("Residual")
     plt.ylabel("Frequency")
     plt.show()
+
+
+##CAN USE THESE FOR UNCERTAINITY FURTHERMORE
 #Plot the presence of variables in a model population
 def plotVariablePresence(models,variables=["x"+str(i) for i in range(100)],sort=False):
     vars=[varReplace(model[1],variables) for model in models]
@@ -1330,3 +1412,5 @@ def generateRandomBenchmark(numVars=5, numSamples=100, noiseLevel=0, opsChoices=
         responseData += noise
 
     return inputData, responseData, randomModel
+
+
