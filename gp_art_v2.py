@@ -163,8 +163,8 @@ def samila_displace(model_f1, model_f2, grid, mode='F1_VS_F2'):
     return px[mask], py[mask], f1[mask], f2[mask]
 
 
-def render_samila(model_f1, model_f2, mode='F1_VS_F2', resolution=300,
-                  cmap='inferno', point_size=0.3, alpha=0.6,
+def render_samila(model_f1, model_f2, mode='F1_VS_F2', resolution=400,
+                  cmap='viridis', point_size=0.6, alpha=0.85,
                   bgcolor='black', color_by='f1',
                   save_path=None, figsize=(10, 10)):
     """
@@ -805,31 +805,25 @@ if __name__ == "__main__":
     render_samila(
         model_f1, model_f2,
         mode='F1_VS_F2',       # change to any SAMILA_MODES entry
-        resolution=400,
-        cmap='inferno',
-        point_size=0.5,
-        alpha=0.6,
+        resolution=600,
+        cmap='turbo',
+        point_size=1.5,
+        alpha=0.85,
         color_by='f1',
-        save_path='output_samila_F1_VS_F2.png'
+        save_path='output_white_F1_VS_F2.png'
     )
-    render_ribbon_mode(
-        model_f1, model_f2,
-        resolution=150,       # Keep resolution lower (100-200) for distinct lines
-        cmap='rainbow',       # The gradient used in the reference image
-        bgcolor='white',      # White background makes the sheer fabric look pop
-        save_path='output_ribbon.png'
-    )
+   
 
     # --- 2b. Try the wing/sweep mode (F1_VS_X1) that matches your reference image ---
     render_samila(
         model_f1, model_f2,
         mode='F1_VS_X1',
         resolution=400,
-        cmap='viridis',
-        point_size=0.4,
-        alpha=0.5,
+        cmap='turbo',
+        point_size=1.5,
+        alpha=0.85,
         color_by='radius',
-        save_path='output_samila_F1_VS_X1.png'
+        save_path='output_white_F1_VS_X1.png'
     )
 
     # --- 2c. Polar mode — radial/mandala-like structures ---
@@ -837,9 +831,9 @@ if __name__ == "__main__":
         model_f1, model_f2,
         mode='POLAR',
         resolution=400,
-        cmap='twilight',
-        point_size=0.4,
-        alpha=0.6,
+        cmap='turbo',
+        point_size=1.5,
+        alpha=0.85,
         save_path='output_samila_polar.png'
     )
 

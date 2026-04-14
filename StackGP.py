@@ -139,7 +139,7 @@ def get_model_distribution(models):
     all_models_expanded = []
 
     for mod in models:
-        expr = printGPModel(mod) # Replace with your actual model string fetcher
+        expr = printGPModel(mod) 
         if isinstance(expr, sym.Expr):
             expanded_expr = sym.expand(expr)
         else:
@@ -842,8 +842,8 @@ def evolve(inputData, responseData, generations=100, ops=defaultOps(), const=def
    
         
         #Get the probability distribution from only the pareto front models for each feature set value for each generation
-        #if (generations > 90):
-           # model_distributions.append(get_model_distribution(paretoModels))
+        if (generations > 90):
+           model_distributions.append(get_model_distribution(paretoModels))
        
         
 
@@ -902,7 +902,7 @@ def evolve(inputData, responseData, generations=100, ops=defaultOps(), const=def
         plt.ylabel("Fitness")
         plt.show()
     
-    return models
+    return models, model_distributions
     #model_distributions
     
 
